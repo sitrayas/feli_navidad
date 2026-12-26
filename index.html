@@ -1,162 +1,622 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#040d17">
-<meta name="description" content="Feliz Navidad y próspero Año Nuevo. Les deseo con mucho cariño, Josué Acuña.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Feliz Navidad y próspero Año Nuevo">
-<meta property="og:description" content="Les deseo con mucho cariño, Josué Acuña.">
-<meta property="og:url" content="https://sitrayas.github.io/feli_navidad/">
-<meta property="og:image" content="https://sitrayas.github.io/feli_navidad/portada.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Árbol de Navidad de luces doradas junto a un robot, con un saludo de Josué Acuña.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Feliz Navidad y próspero Año Nuevo">
-<meta name="twitter:description" content="Les deseo con mucho cariño, Josué Acuña.">
-<meta name="twitter:image" content="https://sitrayas.github.io/feli_navidad/portada.jpg">
-<title>Feliz Navidad </title>
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;min-height:100%;background:#040d17;color:#ffefc6}
-body{font-family:Georgia,'Times New Roman',serif;overflow-x:hidden}
-main{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;isolation:isolate;position:relative;padding:12px 12px max(28px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 38%,#12362d 0%,#0a2025 36%,#040d17 75%);overflow:hidden}
-#sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-.scene{width:100%;height:clamp(320px,64svh,810px);display:block;align-self:end;min-width:0}
-.greeting{text-align:center;position:relative;width:100%;max-width:670px;align-self:start;animation:arrive 1.5s 1.7s both ease-out;padding:0 12px}
-h1{font-weight:normal;font-size:clamp(43px,10vw,100px);line-height:.91;letter-spacing:-.055em;margin:0;color:#ffedc1;text-shadow:0 0 26px #dba24955}
-h1 span{display:block;font-size:.47em;line-height:1.15;letter-spacing:-.035em;margin-top:.32em;color:#f2d89a}
-.signature{font-size:clamp(15px,3.9vw,21px);letter-spacing:.02em;color:#d5dfd3;margin:26px 0 0;line-height:1.5}
-.signature strong{display:block;color:#fff1c8;font-size:1.52em;font-style:italic;font-weight:normal;margin-top:2px}
-.rule{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px auto 0;color:#dfbd76;font-size:11px}
-.rule:before,.rule:after{content:"";height:1px;width:52px;background:linear-gradient(90deg,transparent,#b29363)}
-.rule:after{transform:rotate(180deg)}
-@keyframes arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@media(min-aspect-ratio: 6/5) and (min-width:740px){main{grid-template-rows:1fr;grid-template-columns:57% 43%;padding:2vh 5vw 2vh 1vw}.scene{height:min(93svh,1100px);align-self:center}.greeting{align-self:center;text-align:left;padding:0 0 0 10px}h1{font-size:clamp(40px,6vw,110px)}.signature{margin-top:34px;font-size:clamp(18px,1.7vw,30px)}.rule{justify-content:flex-start;margin-left:0}}
-@media(max-height:690px) and (max-aspect-ratio: 6/5){.scene{height:55svh;min-height:260px}.signature{margin-top:13px}.rule{margin-top:12px}main{padding-bottom:18px}}
-@media(prefers-reduced-motion:reduce){.greeting{animation:none}}
-</style>
-</head>
-<body>
-<main>
- <canvas id="sky" aria-hidden="true"></canvas>
- <canvas class="scene" id="scene" aria-hidden="true"></canvas>
- <section class="greeting" aria-label="Saludo de Navidad">
-  <h1>Feliz Navidad<span>y próspero Año Nuevo</span></h1>
-  <div class="rule" aria-hidden="true">✦</div>
-  <p class="signature">Les deseo con mucho cariño,<strong>Josué Acuña</strong></p>
- </section>
-</main>
-<script>
-'use strict';
-const TAU=Math.PI*2, scene=document.querySelector('#scene'), sky=document.querySelector('#sky');
-const c=scene.getContext('2d'), s=sky.getContext('2d');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let seed=93583; function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mix=(a,b,t)=>a+(b-a)*t;
-const tree=Array.from({length:5300},()=>{let h=Math.pow(rand(),.82);return {h,a:rand()*TAU,r:Math.sqrt(rand()),size:rand(),phase:rand()*TAU,kind:rand()}});
-const stars=Array.from({length:180},()=>({x:rand(),y:rand(),z:rand(),p:rand()*TAU}));
-const flakes=Array.from({length:105},()=>({x:rand(),y:rand(),r:rand(),v:rand(),p:rand()*TAU}));
-const ornaments=Array.from({length:38},()=>({h:.15+rand()*.82,a:rand()*TAU,p:rand()*TAU,k:Math.floor(rand()*4)}));
-const sparks=Array.from({length:32},()=>({a:rand()*TAU,r:30+rand()*170,p:rand(),v:rand()}));
-let sizes=new Map();
-function resize(el,ctx){
- let r=el.getBoundingClientRect(), w=Math.max(1,r.width),h=Math.max(1,r.height);
- // Native-resolution rendering up to UHD, including high-DPI displays.
- let d=Math.min(window.devicePixelRatio||1,3,3840/Math.max(w,h),2160/Math.min(w,h));
- el.width=Math.round(w*d);el.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);sizes.set(el,{w,h,d});
-}
-function resizeAll(){resize(sky,s);resize(scene,c)}
-window.addEventListener('resize',resizeAll);resizeAll();
-function ellipse(ctx,x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fillStyle=fill;ctx.fill()}
-function glow(ctx,x,y,r,col){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
-function round(ctx,x,y,w,h,r,col,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=col;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.4;ctx.stroke()}}
-function line(ctx,pts,color,width){ctx.beginPath();ctx.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke()}
-function star(ctx,x,y,r,color){ctx.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,d=i%2===0?r:r*.43;let px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;i?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.closePath();ctx.fillStyle=color;ctx.fill()}
-function skyFrame(t){
- let {w,h}=sizes.get(sky);s.clearRect(0,0,w,h);
- for(const p of stars){let a=.15+.55*(.5+.5*Math.sin(p.p+t*.7));ellipse(s,p.x*w,p.y*h,.35+p.z*1.15,.35+p.z*1.15,'rgba(210,240,233,'+a+')')}
- for(const p of flakes){let y=((p.y+t*(.014+p.v*.023))%1)*h,x=p.x*w+Math.sin(t*.65+p.p)*25;ellipse(s,x,y,.6+p.r*2.1,.6+p.r*2.1,'rgba(220,246,246,'+(.18+p.r*.43)+')')}
-}
-function radius(h){return 196*Math.pow(h,.86)*(0.75+.25*Math.sin(h*Math.PI*7)**2)}
-function pos(h,a,r,turn){let angle=a+turn;let z=Math.sin(angle)*r, x=Math.cos(angle)*r;return [355+x,90+h*400+z*.155,z]}
-function gift(x,y,w,h,col,ribbon){
- c.save();c.translate(x,y);ellipse(c,0,5,w*.8,9,'#01090d88');
- let grad=c.createLinearGradient(-w/2,-h,w/2,0);grad.addColorStop(0,col);grad.addColorStop(1,'#15292e');
- round(c,-w/2,-h,w,h,4,grad,'#e8c78b55');
- c.fillStyle=ribbon;c.fillRect(-w*.07,-h,w*.15,h);c.fillRect(-w/2,-h*.7,w,h*.13);
- round(c,-w*.55,-h-4,w*1.1,8,2,col);c.fillStyle=ribbon;c.fillRect(-w*.07,-h-4,w*.15,8);
- c.strokeStyle=ribbon;c.lineWidth=2;c.beginPath();c.moveTo(0,-h-3);c.bezierCurveTo(-w*.55,-h-36,-w*.35,-h-23,0,-h-3);c.bezierCurveTo(w*.55,-h-36,w*.35,-h-23,0,-h-3);c.stroke();c.restore()
-}
-function robot(t){
- c.save();c.translate(561,494);c.scale(.88,.88);ellipse(c,0,12,57,13,'#00070b88');
- const bob=Math.sin(t*2.6)*3;c.translate(0,bob);
- let metal=c.createLinearGradient(-43,-145,45,-75);metal.addColorStop(0,'#f5f6e9');metal.addColorStop(.42,'#abc7c6');metal.addColorStop(1,'#456a73');
- let body=c.createLinearGradient(-33,-68,36,-5);body.addColorStop(0,'#dce5db');body.addColorStop(.5,'#88aaa9');body.addColorStop(1,'#31596a');
- // articulated arms and feet
- line(c,[[-34,-56],[-51,-39],[-54,-18]],'#638f96',12);ellipse(c,-54,-16,8,8,'#b6d4d0');
- c.save();c.translate(33,-57);c.rotate(-.32+Math.sin(t*3.15)*.28);line(c,[[0,0],[18,-13],[20,-36]],'#8ab8ba',12);ellipse(c,20,-39,9,9,'#c7dbd3');c.restore();
- round(c,-25,-11,18,22,6,body);round(c,7,-11,18,22,6,body);round(c,-32,3,29,10,5,'#8caeac');round(c,3,3,29,10,5,'#8caeac');
- round(c,-35,-76,70,69,19,body,'#e0edd2');round(c,-20,-60,40,34,9,'#103c40','#8bdacf');
- glow(c,0,-43,26,'#58ffe963');c.fillStyle='#a2ffe1';c.beginPath();c.moveTo(0,-32);c.bezierCurveTo(-27,-46,-10,-60,0,-47);c.bezierCurveTo(10,-60,27,-46,0,-32);c.fill();
- round(c,-11,-86,22,14,6,'#617e85');
- line(c,[[0,-144],[0,-162]],'#a5cbc8',4);glow(c,0,-164,17,'#ffe29199');ellipse(c,0,-164,5,5,'#ffdf8b');
- round(c,-47,-144,94,64,23,metal,'#e3eee1');round(c,-37,-135,74,45,15,'#071e29','#60868a');
- glow(c,0,-116,41,'#40efe32c');let blink=(t%5.5>5.28)?1.4:8;
- ellipse(c,-16,-116,5.6,blink,'#aafdf0');ellipse(c,16,-116,5.6,blink,'#aafdf0');
- c.beginPath();c.arc(0,-108,10,.22,Math.PI-.22);c.lineWidth=2.6;c.strokeStyle='#8ef8e4';c.stroke();
- // Santa cap and small luminous trim.
- c.beginPath();c.moveTo(-47,-141);c.quadraticCurveTo(-31,-184,7,-175);c.quadraticCurveTo(32,-177,43,-155);c.lineTo(16,-144);c.closePath();c.fillStyle='#ad283c';c.fill();
- round(c,-49,-149,87,12,6,'#f8ead0');ellipse(c,43,-156,9,9,'#f8ead0');
- c.restore();
-}
-function frame(t){
- const {w,h}=sizes.get(scene);c.clearRect(0,0,w,h);
- const portrait=w/h<.9;
- const k=Math.min(w/(portrait?555:700),h/550),offsetX=(w-700*k)/2,offsetY=(h-550*k)*(portrait?.7:.5);
- c.save();c.translate(offsetX,offsetY);c.scale(k,k);
- const reveal=reduced?1:clamp((t+.15)/3.9,0,1),turn=t*.23;
- glow(c,355,323,265,'#0f765c2f');glow(c,355,492,215,'#72d5aa21');
- ellipse(c,355,505,249,26,'#061b217a');
- for(let i=0;i<4;i++){c.beginPath();c.ellipse(355,500,215+i*11,19+i*5,0,0,TAU);c.strokeStyle='rgba(74,195,163,'+(0.24-i*.045)+')';c.lineWidth=.75;c.stroke()}
- // tree trunk
- round(c,343,463,24,33,6,'#917455','#c0a27344');
- const palette=['#177d55','#21b678','#62e7a9','#b3f8bc','#388b72'];
- for(const p of tree){
-   if(p.h>reveal)continue;
-   let r=radius(p.h)*p.r, [x,y,z]=pos(p.h,p.a,r,turn);
-   const light=.48+.32*Math.sin(p.phase+t*1.5)+.20*(z/200);
-   c.globalAlpha=clamp(light,.12,.95)*clamp((reveal-p.h)*13,0,1);
-   c.fillStyle=palette[Math.min(4,Math.floor(p.kind*5))];let size=.55+p.size*1.7;
-   c.fillRect(x,y,size,size);
- }
- c.globalAlpha=1;
- // Spiral garlands with luminous points, each rotating in depth.
- for(let i=0;i<560;i++){
-  let h=.06+i/559*.94;if(h>reveal)break;
-  let a=h*TAU*5.2;let [x,y,z]=pos(h,a,radius(h)*1.06,turn);
-  let b=.55+.45*Math.sin(i*.34-t*4),alpha=z>0?.95:.28;
-  c.globalAlpha=alpha;let r=.9+b*1.5;
-  if(i%5===0)glow(c,x,y,8+b*5,'#ffd48565');
-  ellipse(c,x,y,r,r,'#ffe4a0');
- }
- c.globalAlpha=1;
- for(const o of ornaments){
- if(o.h>reveal)continue;let [x,y,z]=pos(o.h,o.a,radius(o.h)*1.01,turn);if(z<0)continue;
- const colors=['#ffcf79','#ff737b','#78e8e5','#f8f1cc'];let col=colors[o.k];
- glow(c,x,y,15,col+'60');ellipse(c,x,y,3.8,4.1,col);ellipse(c,x-1,y-1,1.3,1.3,'#fff9e8');
- }
- let pulse=.9+.1*Math.sin(t*3);glow(c,355,75,60,'#ffcc6160');glow(c,355,75,28,'#fff4bf92');star(c,355,75,27*pulse,'#ffe6a1');star(c,355,75,17*pulse,'#fff8de');
- for(const p of sparks){let life=(p.p+t*(.14+p.v*.09))%1;let x=355+Math.cos(p.a)*p.r*life,y=82+Math.sin(p.a)*p.r*life*.65;let a=Math.sin(life*Math.PI)*.65;ellipse(c,x,y,1+2*(1-life),1+2*(1-life),'rgba(255,226,164,'+a+')')}
- gift(176,493,51,40,'#a92a47','#f9da9c');gift(228,516,58,46,'#316987','#b8f1d9');gift(474,505,54,43,'#b78a35','#fff2c7');gift(428,516,34,28,'#8e3e62','#f8d4a4');
- robot(t);
- c.restore();
-}
-let start=performance.now();function animate(now){let t=(now-start)/1000;skyFrame(reduced?7:t);frame(reduced?7:t);if(!reduced)requestAnimationFrame(animate)}
-requestAnimationFrame(animate);
-if(reduced)window.addEventListener('resize',()=>{skyFrame(7);frame(7)});
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#040d17" />
+    <meta
+      name="description"
+      content="Feliz Navidad y próspero Año Nuevo. Les deseo con mucho cariño, Josué Acuña."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Feliz Navidad y próspero Año Nuevo" />
+    <meta
+      property="og:description"
+      content="Les deseo con mucho cariño, Josué Acuña."
+    />
+    <meta
+      property="og:url"
+      content="https://sitrayas.github.io/feli_navidad/"
+    />
+    <meta
+      property="og:image"
+      content="https://sitrayas.github.io/feli_navidad/portada.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Árbol de Navidad de luces doradas junto a un robot, con un saludo de Josué Acuña."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Feliz Navidad y próspero Año Nuevo" />
+    <meta
+      name="twitter:description"
+      content="Les deseo con mucho cariño, Josué Acuña."
+    />
+    <meta
+      name="twitter:image"
+      content="https://sitrayas.github.io/feli_navidad/portada.jpg"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Feliz Navidad y próspero Año Nuevo" />
+    <meta
+      property="og:description"
+      content="Les deseo con mucho cariño, Josué Acuña."
+    />
+    <meta
+      property="og:url"
+      content="https://sitrayas.github.io/feli_navidad/"
+    />
+    <meta
+      property="og:image"
+      content="https://sitrayas.github.io/feli_navidad/portada.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+
+    <title>Feliz Navidad</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        min-height: 100%;
+        background: #040d17;
+        color: #ffefc6;
+      }
+      body {
+        font-family: Georgia, "Times New Roman", serif;
+        overflow-x: hidden;
+      }
+      main {
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        align-items: center;
+        justify-items: center;
+        isolation: isolate;
+        position: relative;
+        padding: 12px 12px max(28px, env(safe-area-inset-bottom));
+        background: radial-gradient(
+          ellipse at 50% 38%,
+          #12362d 0%,
+          #0a2025 36%,
+          #040d17 75%
+        );
+        overflow: hidden;
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        pointer-events: none;
+      }
+      .scene {
+        width: 100%;
+        height: clamp(320px, 64svh, 810px);
+        display: block;
+        align-self: end;
+        min-width: 0;
+      }
+      .greeting {
+        text-align: center;
+        position: relative;
+        width: 100%;
+        max-width: 670px;
+        align-self: start;
+        animation: arrive 1.5s 1.7s both ease-out;
+        padding: 0 12px;
+      }
+      h1 {
+        font-weight: normal;
+        font-size: clamp(43px, 10vw, 100px);
+        line-height: 0.91;
+        letter-spacing: -0.055em;
+        margin: 0;
+        color: #ffedc1;
+        text-shadow: 0 0 26px #dba24955;
+      }
+      h1 span {
+        display: block;
+        font-size: 0.47em;
+        line-height: 1.15;
+        letter-spacing: -0.035em;
+        margin-top: 0.32em;
+        color: #f2d89a;
+      }
+      .signature {
+        font-size: clamp(15px, 3.9vw, 21px);
+        letter-spacing: 0.02em;
+        color: #d5dfd3;
+        margin: 26px 0 0;
+        line-height: 1.5;
+      }
+      .signature strong {
+        display: block;
+        color: #fff1c8;
+        font-size: 1.52em;
+        font-style: italic;
+        font-weight: normal;
+        margin-top: 2px;
+      }
+      .rule {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 20px auto 0;
+        color: #dfbd76;
+        font-size: 11px;
+      }
+      .rule:before,
+      .rule:after {
+        content: "";
+        height: 1px;
+        width: 52px;
+        background: linear-gradient(90deg, transparent, #b29363);
+      }
+      .rule:after {
+        transform: rotate(180deg);
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (min-aspect-ratio: 6/5) and (min-width: 740px) {
+        main {
+          grid-template-rows: 1fr;
+          grid-template-columns: 57% 43%;
+          padding: 2vh 5vw 2vh 1vw;
+        }
+        .scene {
+          height: min(93svh, 1100px);
+          align-self: center;
+        }
+        .greeting {
+          align-self: center;
+          text-align: left;
+          padding: 0 0 0 10px;
+        }
+        h1 {
+          font-size: clamp(40px, 6vw, 110px);
+        }
+        .signature {
+          margin-top: 34px;
+          font-size: clamp(18px, 1.7vw, 30px);
+        }
+        .rule {
+          justify-content: flex-start;
+          margin-left: 0;
+        }
+      }
+      @media (max-height: 690px) and (max-aspect-ratio: 6/5) {
+        .scene {
+          height: 55svh;
+          min-height: 260px;
+        }
+        .signature {
+          margin-top: 13px;
+        }
+        .rule {
+          margin-top: 12px;
+        }
+        main {
+          padding-bottom: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .greeting {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <canvas class="scene" id="scene" aria-hidden="true"></canvas>
+      <section class="greeting" aria-label="Saludo de Navidad">
+        <h1>Feliz Navidad<span>y próspero Año Nuevo</span></h1>
+        <div class="rule" aria-hidden="true">✦</div>
+        <p class="signature">
+          Les deseo con mucho cariño,<strong>Josué Acuña</strong>
+        </p>
+      </section>
+    </main>
+    <script>
+      "use strict";
+      const TAU = Math.PI * 2,
+        scene = document.querySelector("#scene"),
+        sky = document.querySelector("#sky");
+      const c = scene.getContext("2d"),
+        s = sky.getContext("2d");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let seed = 93583;
+      function rand() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
+        mix = (a, b, t) => a + (b - a) * t;
+      const tree = Array.from({ length: 5300 }, () => {
+        let h = Math.pow(rand(), 0.82);
+        return {
+          h,
+          a: rand() * TAU,
+          r: Math.sqrt(rand()),
+          size: rand(),
+          phase: rand() * TAU,
+          kind: rand(),
+        };
+      });
+      const stars = Array.from({ length: 180 }, () => ({
+        x: rand(),
+        y: rand(),
+        z: rand(),
+        p: rand() * TAU,
+      }));
+      const flakes = Array.from({ length: 105 }, () => ({
+        x: rand(),
+        y: rand(),
+        r: rand(),
+        v: rand(),
+        p: rand() * TAU,
+      }));
+      const ornaments = Array.from({ length: 38 }, () => ({
+        h: 0.15 + rand() * 0.82,
+        a: rand() * TAU,
+        p: rand() * TAU,
+        k: Math.floor(rand() * 4),
+      }));
+      const sparks = Array.from({ length: 32 }, () => ({
+        a: rand() * TAU,
+        r: 30 + rand() * 170,
+        p: rand(),
+        v: rand(),
+      }));
+      let sizes = new Map();
+      function resize(el, ctx) {
+        let r = el.getBoundingClientRect(),
+          w = Math.max(1, r.width),
+          h = Math.max(1, r.height);
+        // Native-resolution rendering up to UHD, including high-DPI displays.
+        let d = Math.min(
+          window.devicePixelRatio || 1,
+          3,
+          3840 / Math.max(w, h),
+          2160 / Math.min(w, h),
+        );
+        el.width = Math.round(w * d);
+        el.height = Math.round(h * d);
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        sizes.set(el, { w, h, d });
+      }
+      function resizeAll() {
+        resize(sky, s);
+        resize(scene, c);
+      }
+      window.addEventListener("resize", resizeAll);
+      resizeAll();
+      function ellipse(ctx, x, y, rx, ry, fill) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      function glow(ctx, x, y, r, col) {
+        let g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, col);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      function round(ctx, x, y, w, h, r, col, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fillStyle = col;
+        ctx.fill();
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+      function line(ctx, pts, color, width) {
+        ctx.beginPath();
+        ctx.moveTo(...pts[0]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(...pts[i]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      }
+      function star(ctx, x, y, r, color) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          let a = -Math.PI / 2 + (i * Math.PI) / 5,
+            d = i % 2 === 0 ? r : r * 0.43;
+          let px = x + Math.cos(a) * d,
+            py = y + Math.sin(a) * d;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      function skyFrame(t) {
+        let { w, h } = sizes.get(sky);
+        s.clearRect(0, 0, w, h);
+        for (const p of stars) {
+          let a = 0.15 + 0.55 * (0.5 + 0.5 * Math.sin(p.p + t * 0.7));
+          ellipse(
+            s,
+            p.x * w,
+            p.y * h,
+            0.35 + p.z * 1.15,
+            0.35 + p.z * 1.15,
+            "rgba(210,240,233," + a + ")",
+          );
+        }
+        for (const p of flakes) {
+          let y = ((p.y + t * (0.014 + p.v * 0.023)) % 1) * h,
+            x = p.x * w + Math.sin(t * 0.65 + p.p) * 25;
+          ellipse(
+            s,
+            x,
+            y,
+            0.6 + p.r * 2.1,
+            0.6 + p.r * 2.1,
+            "rgba(220,246,246," + (0.18 + p.r * 0.43) + ")",
+          );
+        }
+      }
+      function radius(h) {
+        return (
+          196 *
+          Math.pow(h, 0.86) *
+          (0.75 + 0.25 * Math.sin(h * Math.PI * 7) ** 2)
+        );
+      }
+      function pos(h, a, r, turn) {
+        let angle = a + turn;
+        let z = Math.sin(angle) * r,
+          x = Math.cos(angle) * r;
+        return [355 + x, 90 + h * 400 + z * 0.155, z];
+      }
+      function gift(x, y, w, h, col, ribbon) {
+        c.save();
+        c.translate(x, y);
+        ellipse(c, 0, 5, w * 0.8, 9, "#01090d88");
+        let grad = c.createLinearGradient(-w / 2, -h, w / 2, 0);
+        grad.addColorStop(0, col);
+        grad.addColorStop(1, "#15292e");
+        round(c, -w / 2, -h, w, h, 4, grad, "#e8c78b55");
+        c.fillStyle = ribbon;
+        c.fillRect(-w * 0.07, -h, w * 0.15, h);
+        c.fillRect(-w / 2, -h * 0.7, w, h * 0.13);
+        round(c, -w * 0.55, -h - 4, w * 1.1, 8, 2, col);
+        c.fillStyle = ribbon;
+        c.fillRect(-w * 0.07, -h - 4, w * 0.15, 8);
+        c.strokeStyle = ribbon;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, -h - 3);
+        c.bezierCurveTo(-w * 0.55, -h - 36, -w * 0.35, -h - 23, 0, -h - 3);
+        c.bezierCurveTo(w * 0.55, -h - 36, w * 0.35, -h - 23, 0, -h - 3);
+        c.stroke();
+        c.restore();
+      }
+      function robot(t) {
+        c.save();
+        c.translate(561, 494);
+        c.scale(0.88, 0.88);
+        ellipse(c, 0, 12, 57, 13, "#00070b88");
+        const bob = Math.sin(t * 2.6) * 3;
+        c.translate(0, bob);
+        let metal = c.createLinearGradient(-43, -145, 45, -75);
+        metal.addColorStop(0, "#f5f6e9");
+        metal.addColorStop(0.42, "#abc7c6");
+        metal.addColorStop(1, "#456a73");
+        let body = c.createLinearGradient(-33, -68, 36, -5);
+        body.addColorStop(0, "#dce5db");
+        body.addColorStop(0.5, "#88aaa9");
+        body.addColorStop(1, "#31596a");
+        // articulated arms and feet
+        line(
+          c,
+          [
+            [-34, -56],
+            [-51, -39],
+            [-54, -18],
+          ],
+          "#638f96",
+          12,
+        );
+        ellipse(c, -54, -16, 8, 8, "#b6d4d0");
+        c.save();
+        c.translate(33, -57);
+        c.rotate(-0.32 + Math.sin(t * 3.15) * 0.28);
+        line(
+          c,
+          [
+            [0, 0],
+            [18, -13],
+            [20, -36],
+          ],
+          "#8ab8ba",
+          12,
+        );
+        ellipse(c, 20, -39, 9, 9, "#c7dbd3");
+        c.restore();
+        round(c, -25, -11, 18, 22, 6, body);
+        round(c, 7, -11, 18, 22, 6, body);
+        round(c, -32, 3, 29, 10, 5, "#8caeac");
+        round(c, 3, 3, 29, 10, 5, "#8caeac");
+        round(c, -35, -76, 70, 69, 19, body, "#e0edd2");
+        round(c, -20, -60, 40, 34, 9, "#103c40", "#8bdacf");
+        glow(c, 0, -43, 26, "#58ffe963");
+        c.fillStyle = "#a2ffe1";
+        c.beginPath();
+        c.moveTo(0, -32);
+        c.bezierCurveTo(-27, -46, -10, -60, 0, -47);
+        c.bezierCurveTo(10, -60, 27, -46, 0, -32);
+        c.fill();
+        round(c, -11, -86, 22, 14, 6, "#617e85");
+        line(
+          c,
+          [
+            [0, -144],
+            [0, -162],
+          ],
+          "#a5cbc8",
+          4,
+        );
+        glow(c, 0, -164, 17, "#ffe29199");
+        ellipse(c, 0, -164, 5, 5, "#ffdf8b");
+        round(c, -47, -144, 94, 64, 23, metal, "#e3eee1");
+        round(c, -37, -135, 74, 45, 15, "#071e29", "#60868a");
+        glow(c, 0, -116, 41, "#40efe32c");
+        let blink = t % 5.5 > 5.28 ? 1.4 : 8;
+        ellipse(c, -16, -116, 5.6, blink, "#aafdf0");
+        ellipse(c, 16, -116, 5.6, blink, "#aafdf0");
+        c.beginPath();
+        c.arc(0, -108, 10, 0.22, Math.PI - 0.22);
+        c.lineWidth = 2.6;
+        c.strokeStyle = "#8ef8e4";
+        c.stroke();
+        // Santa cap and small luminous trim.
+        c.beginPath();
+        c.moveTo(-47, -141);
+        c.quadraticCurveTo(-31, -184, 7, -175);
+        c.quadraticCurveTo(32, -177, 43, -155);
+        c.lineTo(16, -144);
+        c.closePath();
+        c.fillStyle = "#ad283c";
+        c.fill();
+        round(c, -49, -149, 87, 12, 6, "#f8ead0");
+        ellipse(c, 43, -156, 9, 9, "#f8ead0");
+        c.restore();
+      }
+      function frame(t) {
+        const { w, h } = sizes.get(scene);
+        c.clearRect(0, 0, w, h);
+        const portrait = w / h < 0.9;
+        const k = Math.min(w / (portrait ? 555 : 700), h / 550),
+          offsetX = (w - 700 * k) / 2,
+          offsetY = (h - 550 * k) * (portrait ? 0.7 : 0.5);
+        c.save();
+        c.translate(offsetX, offsetY);
+        c.scale(k, k);
+        const reveal = reduced ? 1 : clamp((t + 0.15) / 3.9, 0, 1),
+          turn = t * 0.23;
+        glow(c, 355, 323, 265, "#0f765c2f");
+        glow(c, 355, 492, 215, "#72d5aa21");
+        ellipse(c, 355, 505, 249, 26, "#061b217a");
+        for (let i = 0; i < 4; i++) {
+          c.beginPath();
+          c.ellipse(355, 500, 215 + i * 11, 19 + i * 5, 0, 0, TAU);
+          c.strokeStyle = "rgba(74,195,163," + (0.24 - i * 0.045) + ")";
+          c.lineWidth = 0.75;
+          c.stroke();
+        }
+        // tree trunk
+        round(c, 343, 463, 24, 33, 6, "#917455", "#c0a27344");
+        const palette = ["#177d55", "#21b678", "#62e7a9", "#b3f8bc", "#388b72"];
+        for (const p of tree) {
+          if (p.h > reveal) continue;
+          let r = radius(p.h) * p.r,
+            [x, y, z] = pos(p.h, p.a, r, turn);
+          const light =
+            0.48 + 0.32 * Math.sin(p.phase + t * 1.5) + 0.2 * (z / 200);
+          c.globalAlpha =
+            clamp(light, 0.12, 0.95) * clamp((reveal - p.h) * 13, 0, 1);
+          c.fillStyle = palette[Math.min(4, Math.floor(p.kind * 5))];
+          let size = 0.55 + p.size * 1.7;
+          c.fillRect(x, y, size, size);
+        }
+        c.globalAlpha = 1;
+        // Spiral garlands with luminous points, each rotating in depth.
+        for (let i = 0; i < 560; i++) {
+          let h = 0.06 + (i / 559) * 0.94;
+          if (h > reveal) break;
+          let a = h * TAU * 5.2;
+          let [x, y, z] = pos(h, a, radius(h) * 1.06, turn);
+          let b = 0.55 + 0.45 * Math.sin(i * 0.34 - t * 4),
+            alpha = z > 0 ? 0.95 : 0.28;
+          c.globalAlpha = alpha;
+          let r = 0.9 + b * 1.5;
+          if (i % 5 === 0) glow(c, x, y, 8 + b * 5, "#ffd48565");
+          ellipse(c, x, y, r, r, "#ffe4a0");
+        }
+        c.globalAlpha = 1;
+        for (const o of ornaments) {
+          if (o.h > reveal) continue;
+          let [x, y, z] = pos(o.h, o.a, radius(o.h) * 1.01, turn);
+          if (z < 0) continue;
+          const colors = ["#ffcf79", "#ff737b", "#78e8e5", "#f8f1cc"];
+          let col = colors[o.k];
+          glow(c, x, y, 15, col + "60");
+          ellipse(c, x, y, 3.8, 4.1, col);
+          ellipse(c, x - 1, y - 1, 1.3, 1.3, "#fff9e8");
+        }
+        let pulse = 0.9 + 0.1 * Math.sin(t * 3);
+        glow(c, 355, 75, 60, "#ffcc6160");
+        glow(c, 355, 75, 28, "#fff4bf92");
+        star(c, 355, 75, 27 * pulse, "#ffe6a1");
+        star(c, 355, 75, 17 * pulse, "#fff8de");
+        for (const p of sparks) {
+          let life = (p.p + t * (0.14 + p.v * 0.09)) % 1;
+          let x = 355 + Math.cos(p.a) * p.r * life,
+            y = 82 + Math.sin(p.a) * p.r * life * 0.65;
+          let a = Math.sin(life * Math.PI) * 0.65;
+          ellipse(
+            c,
+            x,
+            y,
+            1 + 2 * (1 - life),
+            1 + 2 * (1 - life),
+            "rgba(255,226,164," + a + ")",
+          );
+        }
+        gift(176, 493, 51, 40, "#a92a47", "#f9da9c");
+        gift(228, 516, 58, 46, "#316987", "#b8f1d9");
+        gift(474, 505, 54, 43, "#b78a35", "#fff2c7");
+        gift(428, 516, 34, 28, "#8e3e62", "#f8d4a4");
+        robot(t);
+        c.restore();
+      }
+      let start = performance.now();
+      function animate(now) {
+        let t = (now - start) / 1000;
+        skyFrame(reduced ? 7 : t);
+        frame(reduced ? 7 : t);
+        if (!reduced) requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+      if (reduced)
+        window.addEventListener("resize", () => {
+          skyFrame(7);
+          frame(7);
+        });
+    </script>
+  </body>
 </html>
